@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Comsync Voice Agent — tool-layer smoke test</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <style>
+      .case {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+        background: var(--panel-soft);
+      }
+      .case h3 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        font-family: var(--mono);
+        font-weight: 500;
+      }
+      .case.pass h3::before {
+        content: "PASS  ";
+        color: var(--ok);
+      }
+      .case.fail h3::before {
+        content: "FAIL  ";
+        color: var(--danger);
+      }
+      .case dl {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 4px 10px;
+        font-size: 12.5px;
+        font-family: var(--mono);
+      }
+      .case dt {
+        color: var(--muted);
+        text-transform: uppercase;
+        font-size: 10.5px;
+        letter-spacing: 0.6px;
+        padding-top: 2px;
+      }
+      .case dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+      #summary {
+        font-size: 13px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>Tool-layer smoke test</h1>
+          <p class="tagline">Runs the real agent loop with the deterministic planner. No microphone involved.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="ghost-button" href="./index.html">Back to the app</a>
+      </div>
+    </header>
+
+    <main class="transcript" id="output">
+      <p id="summary">Running…</p>
+    </main>
+
+    <script type="module">
+      import { createAgent } from './agent.js';
+
+      const cases = [
+        {
+          prompt: 'Where is order 1042?',
+          tool: 'lookup_order',
+          expect: (answer) => /1042/.test(answer) && /Shipped/i.test(answer),
+        },
+        {
+          prompt: 'What is 18% of 4500?',
+          tool: 'calculator',
+          expect: (answer) => /810/.test(answer),
+        },
+        {
+          prompt: 'What time is it in Bengaluru?',
+          tool: 'current_time',
+          expect: (answer) => /Asia\/Kolkata/.test(answer),
+        },
+        {
+          prompt: 'Where is order 9999?',
+          tool: 'lookup_order',
+          expect: (answer) => /could not find/i.test(answer),
+        },
+        {
+          prompt: 'What is 100 divided by 0?',
+          tool: 'calculator',
+          expect: (answer) => /could not calculate/i.test(answer),
+          expectToolFailure: true,
+        },
+      ];
+
+      const output = document.getElementById('output');
+      const summary = document.getElementById('summary');
+      let passed = 0;
+
+      for (const testCase of cases) {
+        const events = [];
+        const agent = createAgent({
+          getSettings: () => ({ engineId: 'local', config: {} }),
+          onEvent: (event) => events.push(event),
+        });
+        const result = await agent.send(testCase.prompt);
+        const toolEvent = events.find((event) => event.type === 'tool');
+        const answer = result ? result.text : '(no answer)';
+        const toolOk = toolEvent && toolEvent.name === testCase.tool;
+        const failureOk = testCase.expectToolFailure ? toolEvent && toolEvent.ok === false : true;
+        const answerOk = testCase.expect(answer);
+        const pass = Boolean(toolOk && failureOk && answerOk);
+        if (pass) passed += 1;
+
+        const card = document.createElement('section');
+        card.className = `case ${pass ? 'pass' : 'fail'}`;
+        const heading = document.createElement('h3');
+        heading.textContent = testCase.prompt;
+
+        const dl = document.createElement('dl');
+        const rows = [
+          ['tool', toolEvent ? `${toolEvent.name} (${toolEvent.ok ? 'ok' : 'failed'}, ${toolEvent.durationMs} ms)` : 'no tool called'],
+          ['args', toolEvent ? JSON.stringify(toolEvent.args) : '—'],
+          ['result', toolEvent ? JSON.stringify(toolEvent.ok ? toolEvent.result : toolEvent.error) : '—'],
+          ['answer', answer],
+        ];
+        for (const [label, value] of rows) {
+          const dt = document.createElement('dt');
+          dt.textContent = label;
+          const dd = document.createElement('dd');
+          dd.textContent = value;
+          dl.append(dt, dd);
+        }
+
+        card.append(heading, dl);
+        output.append(card);
+      }
+
+      summary.textContent = `${passed} of ${cases.length} cases passed. Planner: deterministic (no key).`;
+    </script>
+  </body>
+</html>
