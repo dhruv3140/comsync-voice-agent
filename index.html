@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Comsync Voice Agent</title>
+    <meta
+      name="description"
+      content="A small browser voice agent: speech in, one agent turn with a visible tool call, speech out."
+    />
+    <meta name="theme-color" content="#0b1020" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%99%EF%B8%8F%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>Comsync Voice Agent</h1>
+          <p class="tagline">Speak. The agent picks a tool, runs it, answers out loud.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="engine-badge" class="badge" title="Active planner">rules</span>
+        <button id="clear-button" type="button" class="ghost-button">Clear</button>
+        <button id="settings-toggle" type="button" class="ghost-button" aria-expanded="false" aria-controls="settings">
+          Settings
+        </button>
+      </div>
+    </header>
+
+    <section id="settings" class="settings" hidden>
+      <div class="settings-grid">
+        <div class="field">
+          <label for="engine-select">Planner</label>
+          <select id="engine-select"></select>
+          <p id="engine-blurb" class="hint"></p>
+        </div>
+        <div class="field" id="key-field">
+          <label for="api-key">API key <span class="hint">stays in this browser</span></label>
+          <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="paste your key" />
+          <p class="hint" id="key-hint"></p>
+        </div>
+        <div class="field">
+          <label for="model-input">Model</label>
+          <input id="model-input" type="text" autocomplete="off" spellcheck="false" />
+          <p class="hint">Model names change over time. This field is editable on purpose.</p>
+        </div>
+        <div class="field toggles">
+          <label class="toggle"><input id="tts-toggle" type="checkbox" /> Speak replies</label>
+          <label class="toggle"><input id="auto-send-toggle" type="checkbox" /> Send as soon as I stop talking</label>
+        </div>
+      </div>
+      <div class="settings-actions">
+        <button id="save-settings" type="button" class="primary-button">Save</button>
+        <button id="clear-key" type="button" class="ghost-button">Clear saved key</button>
+        <p class="hint">
+          This demo ships with no key of its own. The deterministic planner needs none; an LLM planner needs yours.
+        </p>
+      </div>
+    </section>
+
+    <main id="transcript" class="transcript"></main>
+
+    <div id="banner" class="banner" hidden role="status"></div>
+
+    <footer class="composer">
+      <div id="samples" class="samples">
+        <button type="button" class="chip" data-sample="Where is order 1042?">Where is order 1042?</button>
+        <button type="button" class="chip" data-sample="What is 18% of 4500?">What is 18% of 4500?</button>
+        <button type="button" class="chip" data-sample="What time is it in Bengaluru?">What time is it in Bengaluru?</button>
+        <button type="button" class="chip" data-sample="Where is order 9999?">An order that does not exist</button>
+      </div>
+      <div class="controls">
+        <button id="mic-button" type="button" class="mic-button" aria-label="Hold to talk">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="8.5" y="2" width="7" height="11.5" rx="3.5" />
+            <path
+              d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+        <div class="input-row">
+          <input
+            id="text-input"
+            type="text"
+            placeholder="Type a message, or hold the mic"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Message"
+          />
+          <button id="send-button" type="button" class="primary-button">Send</button>
+        </div>
+      </div>
+      <p id="status" class="status">Hold <kbd>Space</kbd> or hold the mic button to talk.</p>
+      <p id="live-transcript" class="live-transcript" hidden></p>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
